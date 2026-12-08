@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cápsula de Cumpleaños - 1.925 km</title>
+    
+    <!-- Fuentes de Google (Inter y Caveat para estilo manuscrito) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Carga de Tailwind CSS CDN y librería de Confeti -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+    <!-- Configuración de colores personalizados en Tailwind (Equilibrio Turquesa, Coral y Dorado) -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        handwriting: ['Caveat', 'cursive'],
+                    },
+                    colors: {
+                        darkBg: '#19222d',
+                        darkCard: '#1e293b',
+                        accentTurquoise: '#14b8a6',
+                        accentTurquoiseLight: '#2dd4bf',
+                        accentTurquoiseDark: '#0d9488',
+                        accentCyan: '#06b6d4',
+                        accentCoral: '#ff6b6b',
+                        accentGold: '#ffd166',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos base y fondo atmosférico equilibrado */
+        body {
+            background-color: #19222d;
+            color: #f8fafc;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(20, 184, 166, 0.16) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(255, 107, 107, 0.14) 0%, transparent 45%);
+        }
+
+        /* Transiciones suaves entre pantallas */
+        .screen {
+            display: none;
+            animation: fadeSlideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(18px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Animación de pulso para los puntos del radar */
+        .radar-ring {
+            animation: pulseRing 2.2s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+        }
+        @keyframes pulseRing {
+            0% {
+                transform: scale(0.85);
+                opacity: 0.85;
+            }
+            100% {
+                transform: scale(2.1);
+                opacity: 0;
+            }
+        }
+
+        /* Animación de avión flotando */
+        .plane-float {
+            animation: floatPlane 2.5s ease-in-out infinite;
+        }
+        @keyframes floatPlane {
+            0%, 100% { transform: translateY(0px) rotate(-4deg); }
+            50% { transform: translateY(-5px) rotate(4deg); }
+        }
+
+        /* Efecto 3D Flip para las tarjetas Polaroid */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Animación del sello al canjear el vale */
+        .stamp-animated {
+            animation: stampDrop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes stampDrop {
+            0% {
+                opacity: 0;
+                transform: scale(2.4) rotate(-18deg);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) rotate(-8deg);
+            }
+        }
+
+        /* Botón con brillo y efecto táctil en tonos turquesa */
+        .btn-glow {
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 18px rgba(20, 184, 166, 0.35);
+        }
+        .btn-glow:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(45, 212, 191, 0.55);
+        }
+        .btn-glow:active:not(:disabled) {
+            transform: translateY(0px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-accentTurquoise selection:text-darkBg">
+
+    <!-- =====================================================================
+         BARRA SUPERIOR DE PROGRESO (Indica en qué etapa del viaje está)
+    ====================================================================== -->
+    <header class="w-full max-w-5xl mx-auto px-4 pt-6 pb-2">
+        <div class="flex items-center justify-between bg-darkCard/85 backdrop-blur-md border border-accentTurquoise/25 rounded-full px-5 py-3 shadow-lg">
+            <div class="flex items-center gap-2">
+                <span class="text-xl">🎂</span>
+                <!-- PERSONALIZAR: Cambia "Operación Cumpleaños" o pon su nombre -->
+                <span class="font-bold text-sm sm:text-base tracking-wide text-white">Operación Cumpleaños</span>
+            </div>
+            
+            <!-- Indicadores de pasos (1 a 4) en color turquesa -->
+            <div class="flex items-center gap-2 sm:gap-3" id="progress-dots">
+                <div class="h-2.5 w-8 sm:w-12 rounded-full bg-accentTurquoise transition-all duration-300" id="dot-1"></div>
+                <div class="h-2.5 w-8 sm:w-12 rounded-full bg-white/15 transition-all duration-300" id="dot-2"></div>
+                <div class="h-2.5 w-8 sm:w-12 rounded-full bg-white/15 transition-all duration-300" id="dot-3"></div>
+                <div class="h-2.5 w-8 sm:w-12 rounded-full bg-white/15 transition-all duration-300" id="dot-4"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         CONTENEDOR PRINCIPAL DE LAS 4 PANTALLAS
+    ====================================================================== -->
+    <main class="flex-grow flex items-center justify-center w-full max-w-5xl mx-auto px-4 py-6">
+
+        <!-- =================================================================
+             PANTALLA 1: EL RADAR DE LOS 2.000 KM (Inicio)
+        ================================================================== -->
+        <section id="screen-1" class="screen active flex-col items-center w-full">
+            <div class="w-full max-w-lg bg-darkCard border border-accentTurquoise/30 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+                
+                <!-- Etiqueta superior tipo tarjeta de embarque -->
+                <div class="flex justify-between items-center border-b border-dashed border-white/15 pb-4 mb-6">
+                    <div>
+                        <span class="text-xs uppercase tracking-widest text-accentTurquoiseLight font-semibold">Vuelo Especial VIP</span>
+                        <!-- PERSONALIZAR: Pon su nombre aquí -->
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">¡Feliz Cumple, Amiga!</h1>
+                    </div>
+                    <div class="bg-accentTurquoise/15 text-accentTurquoiseLight border border-accentTurquoise/40 px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">
+                        PRIORIDAD MÁXIMA
+                    </div>
+                </div>
+
+                <!-- Visualización del Radar / Ruta entre ciudades -->
+                <div class="bg-darkBg/85 rounded-2xl p-5 border border-accentTurquoise/20 mb-6 relative">
+                    <div class="flex justify-between items-center text-center relative z-10">
+                        <!-- Ciudad Origen -->
+                        <div class="flex flex-col items-center w-1/3">
+                            <div class="w-12 h-12 rounded-full bg-accentTurquoise/20 border border-accentTurquoise flex items-center justify-center text-xl mb-2 relative">
+                                <span class="radar-ring absolute inset-0 rounded-full border border-accentTurquoiseLight"></span>
+                                📍
+                            </div>
+                            <!-- PERSONALIZAR: Cambia "Tu Ciudad" por tu ciudad real (ej. Madrid) -->
+                            <span class="font-bold text-sm sm:text-base text-white">Madrid</span>
+                            <span class="text-xs text-slate-400">Origen</span>
+                        </div>
+
+                        <!-- Línea de distancia animada -->
+                        <div class="flex-grow flex flex-col items-center px-2">
+                            <div class="text-accentTurquoiseLight text-2xl plane-float mb-1">✈️</div>
+                            <div class="w-full h-0.5 border-t-2 border-dashed border-accentTurquoise/60 relative"></div>
+                            <span class="text-[11px] uppercase tracking-wider text-slate-400 mt-2">Conexión Directa</span>
+                        </div>
+
+                        <!-- Ciudad Destino -->
+                        <div class="flex flex-col items-center w-1/3">
+                            <div class="w-12 h-12 rounded-full bg-accentCyan/20 border border-accentCyan flex items-center justify-center text-xl mb-2 relative">
+                                <span class="radar-ring absolute inset-0 rounded-full border border-accentCyan"></span>
+                                🥳
+                            </div>
+                            <!-- PERSONALIZAR: Cambia "Su Ciudad" por donde vive ella (ej. Berlín) -->
+                            <span class="font-bold text-sm sm:text-base text-white">Fuerteventura</span>
+                            <span class="text-xs text-slate-400">Cumpleañera</span>
+                        </div>
+                    </div>
+
+                    <!-- Contador gigante de kilómetros -->
+                    <div class="mt-6 pt-4 border-t border-white/10 text-center">
+                        <p class="text-xs uppercase tracking-widest text-slate-400 mb-1">Distancia física actual</p>
+                        <div class="flex items-baseline justify-center gap-2">
+                            <span id="km-counter" class="text-4xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-accentTurquoiseLight via-accentGold to-accentCoral">1.925</span>
+                            <span class="text-xl font-bold text-slate-300">km</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mensaje introductorio -->
+                <p class="text-slate-300 text-sm sm:text-base text-center leading-relaxed mb-6">
+                    Puede que hoy haya <strong class="text-white">1.925 kilómetros</strong> de por medio, pero ni la distancia ni los husos horarios me impiden celebrarte como te mereces. ¿Lista para empezar?
+                </p>
+
+                <!-- Botón principal de acción -->
+                <button id="btn-start-journey" onclick="startDistanceAnimation()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-accentTurquoiseLight via-teal-400 to-accentGold text-darkBg font-extrabold text-base sm:text-lg btn-glow flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Acortar los 1.925 km</span>
+                    <span class="text-xl">🚀</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             PANTALLA 2: CONTROL DE SEGURIDAD (Mini-Quiz de 3 Preguntas)
+        ================================================================== -->
+        <section id="screen-2" class="screen flex-col items-center w-full">
+            <div class="w-full max-w-xl bg-darkCard border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl">
+                
+                <div class="text-center mb-6">
+                    <span class="inline-block bg-accentCoral/20 text-accentCoral border border-accentCoral/30 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2">
+                        Control de Seguridad 🛂
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Demuestra que eres tú</h2>
+                    <p class="text-slate-400 text-sm mt-1">Supera estas 3 preguntas secretas para desbloquear la cápsula de recuerdos.</p>
+                </div>
+
+                <!-- Contenedor dinámico de la pregunta actual -->
+                <div id="quiz-container" class="bg-darkBg/90 border border-white/10 rounded-2xl p-5 sm:p-6">
+                    <div class="flex justify-between items-center text-xs font-semibold text-accentTurquoiseLight mb-3">
+                        <span id="quiz-step-label">PREGUNTA 1 DE 3</span>
+                        <span>Nivel: Almas Gemelas</span>
+                    </div>
+
+                    <h3 id="quiz-question" class="text-lg sm:text-xl font-bold text-white mb-5">
+                        <!-- Se rellena automáticamente desde JavaScript -->
+                    </h3>
+
+                    <!-- Opciones múltiples -->
+                    <div id="quiz-options" class="flex flex-col gap-3">
+                        <!-- Se rellenan automáticamente desde JavaScript -->
+                    </div>
+
+                    <!-- Caja de feedback divertido si falla o acierta -->
+                    <div id="quiz-feedback" class="hidden mt-4 p-3.5 rounded-xl text-sm font-medium transition-all">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             PANTALLA 3: CROMOS DE RECUERDOS (6 Polaroids Flip 3D con Fotos)
+        ================================================================== -->
+        <section id="screen-3" class="screen flex-col items-center w-full">
+            <div class="w-full text-center mb-6">
+                <span class="inline-block bg-accentTurquoise/20 text-accentTurquoiseLight border border-accentTurquoise/40 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2">
+                    Álbum Desbloqueado 📸
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Nuestros Momentos Épicos</h2>
+                <p class="text-slate-300 text-sm mt-1">
+                    Toca cada tarjeta para darle la vuelta y leer la historia secreta. 
+                    <span class="text-accentTurquoiseLight font-semibold">(<span id="flipped-count">0</span>/6 descubiertos)</span>
+                </p>
+            </div>
+
+            <!-- Cuadrícula de 6 tarjetas Polaroid (1 col móvil, 2 tablet, 3 escritorio) -->
+            <!-- PERSONALIZAR: Guarda tus fotos en una carpeta llamada "img" junto a este archivo (img/foto1.jpg ... img/foto6.jpg) o cambia el atributo src -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-5xl mb-8">
+
+                <!-- ==================== TARJETA 1 ==================== -->
+                <div class="flip-card h-80 perspective-1000 cursor-pointer group" onclick="flipCard(this, 0)">
+                    <div class="flip-card-inner shadow-xl">
+                        <!-- Frente de la Polaroid -->
+                        <div class="flip-card-front bg-slate-100 p-3.5 pb-5 flex flex-col justify-between border-4 border-white">
+                            <div class="w-full h-48 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-600 relative overflow-hidden">
+                                <!-- PERSONALIZAR: Cambia "img/foto1.jpg" por tu foto real -->
+                                <img 
+                                    src="img/foto1.jpg" 
+                                    alt="Recuerdo especial 1" 
+                                    class="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-500"
+                                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                >
+                                <!-- Respaldo visual elegante si aún no has puesto img/foto1.jpg -->
+                                <div class="hidden w-full h-full flex-col items-center justify-center text-white p-3 text-center">
+                                    <span class="text-4xl mb-1">😂</span>
+                                    <span class="text-[11px] font-sans font-semibold bg-darkBg/40 px-2.5 py-0.5 rounded-full">
+                                        Pon aquí: img/foto1.jpg
+                                    </span>
+                                </div>
+                                <span class="card-badge absolute top-2 right-2 bg-darkBg/85 text-accentTurquoiseLight text-[10px] font-sans font-bold px-2.5 py-1 rounded-full shadow">
+                                    Toca para girar 🔄
+                                </span>
+                            </div>
+                            <div class="text-center pt-2">
+                                <!-- PERSONALIZAR: Título manuscrito de la foto 1 -->
+                                <p class="font-handwriting text-2xl text-slate-800 font-bold leading-tight">
+                                    El día que nos conocimos 🌻
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Reverso de la Polaroid (Anécdota 1) -->
+                        <div class="flip-card-back bg-darkCard border-2 border-accentTurquoise p-6 flex flex-col justify-between text-center">
+                            <div class="text-accentTurquoiseLight text-xs font-bold uppercase tracking-widest">Recuerdo #1</div>
+                            <div>
+                                <h4 class="text-lg font-bold text-white mb-2">¡Menudo regalo nos hizo el universo!</h4>
+                                <p class="text-slate-300 text-[13px] leading-relaxed">
+                                    Siempre agradeceré ese bendito "giro dramático de los acontecimientos" que hizo que vinieras a cantar a casa de Jyunko, gracias a eso, pudimos conocernos. Aún recuerdo cómo sentí una energía especial al verte, desprendías una luz y un brillo extraordinario, y ahí supe que serías mi persona favorita.
+                                </p>
+                            </div>
+                            <span class="text-xs text-accentTurquoiseLight font-semibold">✓ Recuerdo desbloqueado</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== TARJETA 2 ==================== -->
+                <div class="flip-card h-80 perspective-1000 cursor-pointer group" onclick="flipCard(this, 1)">
+                    <div class="flip-card-inner shadow-xl">
+                        <!-- Frente de la Polaroid -->
+                        <div class="flip-card-front bg-slate-100 p-3.5 pb-5 flex flex-col justify-between border-4 border-white">
+                            <div class="w-full h-48 rounded-lg bg-gradient-to-br from-teal-600 to-emerald-600 relative overflow-hidden">
+                                <!-- PERSONALIZAR: Cambia "img/foto2.jpg" por tu foto real -->
+                                <img 
+                                    src="img/foto2.jpg" 
+                                    alt="Recuerdo especial 2" 
+                                    class="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-500"
+                                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                >
+                                <!-- Respaldo visual elegante -->
+                                <div class="hidden w-full h-full flex-col items-center justify-center text-white p-3 text-center">
+                                    <span class="text-4xl mb-1">🌙</span>
+                                    <span class="text-[11px] font-sans font-semibold bg-darkBg/40 px-2.5 py-0.5 rounded-full">
+                                        Pon aquí: img/foto2.jpg
+                                    </span>
+                                </div>
+                                <span class="card-badge absolute top-2 right-2 bg-darkBg/85 text-accentTurquoiseLight text-[10px] font-sans font-bold px-2.5 py-1 rounded-full shadow">
+                                    Toca para girar 🔄
+                                </span>
+                            </div>
+                            <div class="text-center pt-2">
+                                <!-- PERSONALIZAR: Título manuscrito de la foto 2 -->
+                                <p class="font-handwriting text-2xl text-slate-800 font-bold leading-tight">
+                                    Abrazos que sanan 🥰
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Reverso de la Polaroid (Anécdota 2) -->
+                        <div class="flip-card-back bg-darkCard border-2 border-accentCoral p-6 flex flex-col justify-between text-center">
+                            <div class="text-accentCoral text-xs font-bold uppercase tracking-widest">Recuerdo #2</div>
+                            <div>
+                                <h4 class="text-lg font-bold text-white mb-2">¡Nuestro primer plan!</h4>
+                                <p class="text-slate-300 text-[13px] leading-relaxed">
+                                    Qué bonito día juntos en la terreta. Me abriste las puertas de tu casa, y no solo eso, me abriste tu corazón, mostrándome tu lado más vulnerable. Ahí supe que nuestro vínculo iba a ser increíble, basado en el respeto, la lealtad, la comprensión, el cariño, la confianza, la comunicación y la verdad.
+                                </p>
+                            </div>
+                            <span class="text-xs text-accentTurquoiseLight font-semibold">✓ Recuerdo desbloqueado</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== TARJETA 3 ==================== -->
+                <div class="flip-card h-80 perspective-1000 cursor-pointer group" onclick="flipCard(this, 2)">
+                    <div class="flip-card-inner shadow-xl">
+                        <!-- Frente de la Polaroid -->
+                        <div class="flip-card-front bg-slate-100 p-3.5 pb-5 flex flex-col justify-between border-4 border-white">
+                            <div class="w-full h-48 rounded-lg bg-gradient-to-br from-cyan-500 to-teal-700 relative overflow-hidden">
+                                <!-- PERSONALIZAR: Cambia "img/foto3.jpg" por tu foto real -->
+                                <img 
+                                    src="img/foto3.jpg" 
+                                    alt="Recuerdo especial 3" 
+                                    class="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-500"
+                                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                >
+                                <!-- Respaldo visual elegante -->
+                                <div class="hidden w-full h-full flex-col items-center justify-center text-white p-3 text-center">
+                                    <span class="text-4xl mb-1">✈️</span>
+                                    <span class="text-[11px] font-sans font-semibold bg-darkBg/40 px-2.5 py-0.5 rounded-full">
+                                        Pon aquí: img/foto3.jpg
+                                    </span>
+                                </div>
+                                <span class="card-badge absolute top-2 right-2 bg-darkBg/85 text-accentTurquoiseLight text-[10px] font-sans font-bold px-2.5 py-1 rounded-full shadow">
+                                    Toca para girar 🔄
+                                </span>
+                            </div>
+                            <div class="text-center pt-2">
+                                <!-- PERSONALIZAR: Título manuscrito de la foto 3 -->
+                                <p class="font-handwriting text-2xl text-slate-800 font-bold leading-tight">
+                                    El comienzo de nuestras risas infinitas 🤣
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Reverso de la Polaroid (Anécdota 3) -->
+                        <div class="flip-card-back bg-darkCard border-2 border-accentGold p-6 flex flex-col justify-between text-center">
+                            <div class="text-accentGold text-xs font-bold uppercase tracking-widest">Recuerdo #3</div>
+                            <div>
+                                <h4 class="text-lg font-bold text-white mb-2">Nuestra colección de stickers</h4>
+                                <p class="text-slate-300 text-[13px] leading-relaxed">
+                                    Qué bonito es y cómo me gusta que seamos capaces de reirnos de nosotros mismos. Han sido muchos los momentos divertidos que hemos pasado juntos, incluso en la distancia no paramos de hacernos reír. Qué sigan aumentando el número de stickers. ¡No sabes cúanto me haces sonreír!
+                                </p>
+                            </div>
+                            <span class="text-xs text-accentTurquoiseLight font-semibold">✓ Recuerdo desbloqueado</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== TARJETA 4 ==================== -->
+                <div class="flip-card h-80 perspective-1000 cursor-pointer group" onclick="flipCard(this, 3)">
+                    <div class="flip-card-inner shadow-xl">
+                        <!-- Frente de la Polaroid -->
+                        <div class="flip-card-front bg-slate-100 p-3.5 pb-5 flex flex-col justify-between border-4 border-white">
+                            <div class="w-full h-48 rounded-lg bg-gradient-to-br from-teal-400 to-sky-600 relative overflow-hidden">
+                                <!-- PERSONALIZAR: Cambia "img/foto4.jpg" por tu foto real -->
+                                <img 
+                                    src="img/foto4.jpg" 
+                                    alt="Recuerdo especial 4" 
+                                    class="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-500"
+                                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                >
+                                <!-- Respaldo visual elegante -->
+                                <div class="hidden w-full h-full flex-col items-center justify-center text-white p-3 text-center">
+                                    <span class="text-4xl mb-1">🎶</span>
+                                    <span class="text-[11px] font-sans font-semibold bg-darkBg/40 px-2.5 py-0.5 rounded-full">
+                                        Pon aquí: img/foto4.jpg
+                                    </span>
+                                </div>
+                                <span class="card-badge absolute top-2 right-2 bg-darkBg/85 text-accentTurquoiseLight text-[10px] font-sans font-bold px-2.5 py-1 rounded-full shadow">
+                                    Toca para girar 🔄
+                                </span>
+                            </div>
+                            <div class="text-center pt-2">
+                                <!-- PERSONALIZAR: Título manuscrito de la foto 4 -->
+                                <p class="font-handwriting text-2xl text-slate-800 font-bold leading-tight">
+                                    ¡Qué nunca paren nuestras aventuras! 🦋
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Reverso de la Polaroid (Anécdota 4) -->
+                        <div class="flip-card-back bg-darkCard border-2 border-accentTurquoise p-6 flex flex-col justify-between text-center">
+                            <div class="text-accentTurquoiseLight text-xs font-bold uppercase tracking-widest">Recuerdo #4</div>
+                            <div>
+                                <h4 class="text-lg font-bold text-white mb-2">Sagitario & Acuario, dos almas libres y aventureras</h4>
+                                <p class="text-slate-300 text-[13px] leading-relaxed">
+                                    Somos el mejor team de aventuras del mundo, y estoy seguro de que nos quedan muchísimas más por vivir y disfrutar juntos. Vamos preparando la cuerda de puenting, el paracaídas, una tirolina más larga, la tabla de paddle...y cualquier aventura que exista, ahí estaremos.
+                                </p>
+                            </div>
+                            <span class="text-xs text-accentTurquoiseLight font-semibold">✓ Recuerdo desbloqueado</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== TARJETA 5 ==================== -->
+                <div class="flip-card h-80 perspective-1000 cursor-pointer group" onclick="flipCard(this, 4)">
+                    <div class="flip-card-inner shadow-xl">
+                        <!-- Frente de la Polaroid -->
+                        <div class="flip-card-front bg-slate-100 p-3.5 pb-5 flex flex-col justify-between border-4 border-white">
+                            <div class="w-full h-48 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-700 relative overflow-hidden">
+                                <!-- PERSONALIZAR: Cambia "img/foto5.jpg" por tu foto real -->
+                                <img 
+                                    src="img/foto5.jpg" 
+                                    alt="Recuerdo especial 5" 
+                                    class="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-500"
+                                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                >
+                                <!-- Respaldo visual elegante -->
+                                <div class="hidden w-full h-full flex-col items-center justify-center text-white p-3 text-center">
+                                    <span class="text-4xl mb-1">🍕</span>
+                                    <span class="text-[11px] font-sans font-semibold bg-darkBg/40 px-2.5 py-0.5 rounded-full">
+                                        Pon aquí: img/foto5.jpg
+                                    </span>
+                                </div>
+                                <span class="card-badge absolute top-2 right-2 bg-darkBg/85 text-accentTurquoiseLight text-[10px] font-sans font-bold px-2.5 py-1 rounded-full shadow">
+                                    Toca para girar 🔄
+                                </span>
+                            </div>
+                            <div class="text-center pt-2">
+                                <!-- PERSONALIZAR: Título manuscrito de la foto 5 -->
+                                <p class="font-handwriting text-2xl text-slate-800 font-bold leading-tight">
+                                    El color azul nos une 💙🌊
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Reverso de la Polaroid (Anécdota 5) -->
+                        <div class="flip-card-back bg-darkCard border-2 border-accentCoral p-6 flex flex-col justify-between text-center">
+                            <div class="text-accentCoral text-xs font-bold uppercase tracking-widest">Recuerdo #5</div>
+                            <div>
+                                <h4 class="text-lg font-bold text-white mb-2">Siempre en busca del color turquesa</h4>
+                                <p class="text-slate-300 text-[13px] leading-relaxed">
+                                    <!-- PERSONALIZAR: Escribe aquí la anécdota de la foto 5 -->
+                                    Y por supuesto no podía faltar el mar, nuestros momentos disfrutando de una de las cosas que más amamos en el mundo y que nos hace realmente felices, una vida junto al mar, una vida playera, simple, vendiendo fruta y flores en la playa. Por muchas más escapaditas y viajes juntos, rutitas, playas, calas azules y atardeceres mágicos.
+                                </p>
+                            </div>
+                            <span class="text-xs text-accentTurquoiseLight font-semibold">✓ Recuerdo desbloqueado</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== TARJETA 6 ==================== -->
+                <div class="flip-card h-80 perspective-1000 cursor-pointer group" onclick="flipCard(this, 5)">
+                    <div class="flip-card-inner shadow-xl">
+                        <!-- Frente de la Polaroid -->
+                        <div class="flip-card-front bg-slate-100 p-3.5 pb-5 flex flex-col justify-between border-4 border-white">
+                            <div class="w-full h-48 rounded-lg bg-gradient-to-br from-cyan-600 to-teal-500 relative overflow-hidden">
+                                <!-- PERSONALIZAR: Cambia "img/foto6.jpg" por tu foto real -->
+                                <img 
+                                    src="img/foto6.jpg" 
+                                    alt="Recuerdo especial 6" 
+                                    class="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-500"
+                                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                >
+                                <!-- Respaldo visual elegante -->
+                                <div class="hidden w-full h-full flex-col items-center justify-center text-white p-3 text-center">
+                                    <span class="text-4xl mb-1">💖</span>
+                                    <span class="text-[11px] font-sans font-semibold bg-darkBg/40 px-2.5 py-0.5 rounded-full">
+                                        Pon aquí: img/foto6.jpg
+                                    </span>
+                                </div>
+                                <span class="card-badge absolute top-2 right-2 bg-darkBg/85 text-accentTurquoiseLight text-[10px] font-sans font-bold px-2.5 py-1 rounded-full shadow">
+                                    Toca para girar 🔄
+                                </span>
+                            </div>
+                            <div class="text-center pt-2">
+                                <!-- PERSONALIZAR: Título manuscrito de la foto 6 -->
+                                <p class="font-handwriting text-2xl text-slate-800 font-bold leading-tight">
+                                    1.925 km y todo sigue igual 🤩
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Reverso de la Polaroid (Anécdota 6) -->
+                        <div class="flip-card-back bg-darkCard border-2 border-accentGold p-6 flex flex-col justify-between text-center">
+                            <div class="text-accentGold text-xs font-bold uppercase tracking-widest">Recuerdo #6</div>
+                            <div>
+                                <h4 class="text-lg font-bold text-white mb-2">A prueba de distancia</h4>
+                                <p class="text-slate-300 text-[13px] leading-relaxed">
+                                    <!-- PERSONALIZAR: Escribe aquí la anécdota de la foto 6 -->
+                                    Da igual el tiempo que pase sin vernos, somos capaces de seguir hablando, de sentirnos muy cerca el uno del otro, y lo más importante, de cuidarnos mutuamente a pesar de la distancia. Gracias por estar siempre ahí, gracias por ser parte de mi vida. 😘
+                                </p>
+                            </div>
+                            <span class="text-xs text-accentTurquoiseLight font-semibold">✓ Recuerdo desbloqueado</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Botón bloqueado hasta que gire las 6 tarjetas -->
+            <div class="w-full max-w-md text-center">
+                <button id="btn-to-finale" disabled onclick="goToScreen(4)" class="w-full py-4 px-6 rounded-2xl bg-slate-700 text-slate-400 font-bold text-base transition-all duration-300 cursor-not-allowed flex items-center justify-center gap-2">
+                    <span id="finale-btn-text">Gira las 6 tarjetas para abrir tu sorpresa 🔒</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             PANTALLA 4: LA CÁPSULA DEL CUMPLEAÑOS (Carta Final + Vale + Confeti)
+        ================================================================== -->
+        <section id="screen-4" class="screen flex-col items-center w-full">
+            <div class="w-full max-w-2xl bg-darkCard border border-white/15 rounded-3xl p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+                
+                <!-- Cabecera festiva -->
+                <div class="text-center mb-6">
+                    <div class="inline-flex items-center gap-2 bg-accentGold/20 text-accentGold border border-accentGold/30 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-3">
+                        <span>🎉</span> ¡Misión Cumplida! <span>🎉</span>
+                    </div>
+                    <!-- PERSONALIZAR: Pon su nombre o apodo -->
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-white">
+                        ¡Muy Feliz Cumpleaños! 🥂
+                    </h2>
+                </div>
+
+                <!-- Carta emotiva personalizable -->
+                <!-- PERSONALIZAR: Edita este texto con tus propias palabras para ella -->
+                <div class="bg-darkBg/90 border border-white/10 rounded-2xl p-6 sm:p-7 mb-7 text-slate-200 space-y-4 leading-relaxed text-sm sm:text-base shadow-inner">
+                    <p>
+                        Querida amiga,
+                    </p>
+                    <p>
+                        Hoy me da mucha rabia no poder estar ahí, a tu lado, para darte un abrazo gigante de los nuestros en persona y celebrar tu día como se merece. Y por eso quería hacerte este pequeño rincón especial para recordarte lo muchísimo que significas para mí.
+                    </p>
+                    <p>
+                        Ni 1.925 kilómetros de distancia, ni mares ni océanos van a conseguir separarnos. Gracias por ser mi gran apoyo, mi compañera de locuras, mi hogar y mi lugar seguro sin importar en qué punto del mapa estemos.
+                    </p>
+                    <p class="font-semibold text-accentTurquoiseLight">
+                        ¡Brindo por ti, por todo lo que viene este año y por el día en que volvamos a juntarnos!
+                    </p>
+                    <p class="font-handwriting text-2xl text-accentGold text-right pt-2">
+                        Con todo mi cariño, te quiere, tu amigo César 💖
+                    </p>
+                </div>
+
+                <!-- VALE REGALO INTERACTIVO (Turquesa + Dorado) -->
+                <div class="relative bg-gradient-to-r from-accentTurquoise/20 via-accentGold/15 to-accentCoral/20 border-2 border-dashed border-accentGold rounded-2xl p-5 sm:p-6 mb-7">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="text-center sm:text-left">
+                            <span class="text-xs font-extrabold uppercase tracking-widest text-accentGold">🎟️ Cupón Oficial Sin Caducidad</span>
+                            <!-- PERSONALIZAR: Cambia el premio del vale por lo que quieras regalarle -->
+                            <h3 class="text-lg sm:text-xl font-extrabold text-white mt-1">
+                                VALE POR: ¡Una nueva escapadita juntos!
+                            </h3>
+                            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                                Válido en cuanto acortemos estos 1.925 km. Incluye cenas favoritas, risas ilimitadas y mucho mar, paisajes únicos, atardeceres y momentos inolvidables.
+                            </p>
+                        </div>
+
+                        <button id="btn-redeem" onclick="redeemVoucher()" class="shrink-0 py-3 px-5 rounded-xl bg-accentGold hover:bg-amber-300 text-darkBg font-extrabold text-sm shadow-lg transition-transform active:scale-95 cursor-pointer">
+                            Canjear Vale 🎟️
+                        </button>
+                    </div>
+
+                    <!-- Sello que aparece al pulsar "Canjear Vale" -->
+                    <div id="voucher-stamp" class="hidden absolute inset-0 bg-darkCard/90 backdrop-blur-sm rounded-2xl flex items-center justify-center p-4">
+                        <div class="border-4 border-accentTurquoiseLight text-accentTurquoiseLight font-black text-lg sm:text-2xl px-6 py-2 rounded-xl uppercase tracking-widest stamp-animated shadow-2xl bg-darkBg/95 text-center">
+                            ✅ CANJEADO Y LISTO PARA USAR
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones inferiores: Más confeti o volver a ver -->
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button onclick="launchConfettiBurst()" class="py-3.5 px-6 rounded-2xl bg-gradient-to-r from-accentTurquoiseLight to-accentGold text-darkBg font-extrabold text-sm sm:text-base btn-glow transition active:scale-95 cursor-pointer flex items-center justify-center gap-2">
+                        <span>Lanzar más confeti</span>
+                        <span>🎉</span>
+                    </button>
+                    <button onclick="resetExperience()" class="py-3.5 px-6 rounded-2xl bg-white/10 hover:bg-white/15 text-slate-300 font-semibold text-sm transition cursor-pointer">
+                        Volver al principio ↺
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Pie de página discreto -->
+    <footer class="text-center py-4 text-xs text-slate-500">
+        Hecho con 💖 a 1.925 km de distancia
+    </footer>
+
+    <!-- =====================================================================
+         LÓGICA DE LA APLICACIÓN (JAVASCRIPT COMPLETO Y SIN ERRORES)
+    ====================================================================== -->
+    <script>
+        /* ===================================================================
+           1. CONFIGURACIÓN DEL QUIZ (3 PREGUNTAS PERSONALIZABLES)
+           - question: La pregunta que verá ella.
+           - options: Lista de 3 respuestas posibles.
+           - correctIndex: El índice de la respuesta correcta (0 es la 1ª, 1 la 2ª, 2 la 3ª).
+           - wrongMessages: Mensajes graciosos si pulsa una opción incorrecta.
+        =================================================================== */
+        const quizData = [
+            {
+                // PERSONALIZAR PREGUNTA 1
+                question: "¿Cuál ha sido nuestra PEOR experiencia culinaria?",
+                options: [
+                    "Un lugar katastrophe rodeados de una mafia Búlgara a punto de asesinarnos 🙈",
+                    "Un bonito restaurante, con un camarero pesado, pero con la mejor sobrasada a la brasa que hemos comido nunca 🤤",
+                    "Una cena top, casera, encima de la cama junto a una chimenea preciosa 🔥"
+                ],
+                correctIndex: 0, // 0 = Primera opción
+                wrongMessages: [
+                    "",
+                    "¡Uyy! El camarero casi lo estropea... ¡Prueba otra vez! 😉",
+                    "¡Jajaja! Te quemaste los deditos pero fue una cena mágica. ¡Inténtalo de nuevo!"
+                ]
+            },
+            {
+                // PERSONALIZAR PREGUNTA 2
+                question: "De entre los miles de #teams que formamos juntos, ¿Cuál fué el primero?",
+                options: [
+                    "#TeamPutaLunaLlena 🌙",
+                    "#TeamPalomitasSaladas 🍿",
+                    "#TeamPringados 😇"
+                ],
+                correctIndex: 2, // 2 = Tercera opción
+                wrongMessages: [
+                    "¡Jajaja! 😂 Seguiremos sufriendo juntos los efectos de la Luna llena...",
+                    "¡Buen intento! Vuelve a probar, nos debemos sesiones de peli, manta y palomitas saladas 😋",
+                    ""
+                    
+                    
+                ]
+            },
+            {
+                // PERSONALIZAR PREGUNTA 3
+                question: "¿Qué misión se nos ha resistido durante nuestros paseitos por Baleares?",
+                options: [
+                    "Emocionarnos juntos viendo paisajes maravillosos con esos azules paradisiacos 💙✨",
+                    "Encontrar un vino afrutado, una carta en castellano y una tarta de queso que puedas comer 🍰",
+                    "Cruzarnos con varios alemanes/guiris con la colita al aire y luciendo su culito 😂"
+                ],
+                correctIndex: 1, // Cambia a 0, 1 o 2 según cuál sea tu respuesta correcta
+                wrongMessages: [
+                    "¡Error de memoria! No hay paisaje ni color azul que se nos resista 🌊",
+                    "",
+                    "¡Uy, casi! Desgraciadamente hemos tenido que ver Aventura en Pelotas 😱"
+                    
+                ]
+            }
+        ];
+
+        // Variables de estado de la aplicación
+        let currentScreen = 1;
+        let currentQuestionIndex = 0;
+        let flippedCards = [false, false, false, false, false, false];
+
+        /* ===================================================================
+           2. NAVEGACIÓN ENTRE PANTALLAS
+        =================================================================== */
+        function goToScreen(screenNumber) {
+            // Ocultar todas las pantallas
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+
+            // Mostrar la pantalla destino
+            const targetScreen = document.getElementById(`screen-${screenNumber}`);
+            if (targetScreen) {
+                targetScreen.classList.add('active');
+            }
+
+            currentScreen = screenNumber;
+            updateProgressBar(screenNumber);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Inicializar lógica específica al entrar a cada pantalla
+            if (screenNumber === 2) {
+                renderQuizQuestion();
+            } else if (screenNumber === 4) {
+                launchConfettiBurst();
+            }
+        }
+
+        function updateProgressBar(step) {
+            for (let i = 1; i <= 4; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                if (dot) {
+                    if (i <= step) {
+                        dot.classList.remove('bg-white/15');
+                        dot.classList.add('bg-accentTurquoise');
+                    } else {
+                        dot.classList.remove('bg-accentTurquoise');
+                        dot.classList.add('bg-white/15');
+                    }
+                }
+            }
+        }
+
+        /* ===================================================================
+           3. PANTALLA 1: ANIMACIÓN DE CONTADOR DE 2.000 KM A 0 KM
+        =================================================================== */
+        function startDistanceAnimation() {
+            const btn = document.getElementById('btn-start-journey');
+            const counterEl = document.getElementById('km-counter');
+            
+            btn.disabled = true;
+            btn.innerHTML = `<span>Acortando distancia...</span> <span class="animate-spin">⏳</span>`;
+
+            let currentKm = 1925;
+            const duration = 1400; // 1.4 segundos
+            const intervalTime = 25;
+            const steps = duration / intervalTime;
+            const decrement = currentKm / steps;
+
+            const timer = setInterval(() => {
+                currentKm -= decrement;
+                if (currentKm <= 0) {
+                    currentKm = 0;
+                    clearInterval(timer);
+                    counterEl.textContent = "0";
+                    btn.innerHTML = `<span>¡Distancia superada! Entrando...</span> <span>✨</span>`;
+                    
+                    setTimeout(() => {
+                        goToScreen(2);
+                    }, 1150);
+                } else {
+                    counterEl.textContent = Math.round(currentKm).toLocaleString('es-ES');
+                }
+            }, intervalTime);
+        }
+
+        /* ===================================================================
+           4. PANTALLA 2: LÓGICA DEL MINI-QUIZ INTERACTIVO
+        =================================================================== */
+        function renderQuizQuestion() {
+            const qData = quizData[currentQuestionIndex];
+            const labelEl = document.getElementById('quiz-step-label');
+            const questionEl = document.getElementById('quiz-question');
+            const optionsEl = document.getElementById('quiz-options');
+            const feedbackEl = document.getElementById('quiz-feedback');
+
+            // Resetear caja de feedback
+            feedbackEl.classList.add('hidden');
+            feedbackEl.className = 'hidden mt-4 p-3.5 rounded-xl text-sm font-medium transition-all';
+
+            labelEl.textContent = `PREGUNTA ${currentQuestionIndex + 1} DE ${quizData.length}`;
+            questionEl.textContent = qData.question;
+            optionsEl.innerHTML = '';
+
+            // Crear botones para cada opción
+            qData.options.forEach((optionText, index) => {
+                const button = document.createElement('button');
+                button.className = 'w-full text-left p-4 rounded-xl bg-darkCard hover:bg-accentTurquoise/10 border border-white/10 hover:border-accentTurquoise text-slate-200 font-medium transition-all flex items-center justify-between cursor-pointer group';
+                button.innerHTML = `
+                    <span>${optionText}</span>
+                    <span class="text-accentTurquoiseLight opacity-0 group-hover:opacity-100 transition-opacity">➔</span>
+                `;
+                button.onclick = () => checkQuizAnswer(index, button);
+                optionsEl.appendChild(button);
+            });
+        }
+
+        function checkQuizAnswer(selectedIndex, btnElement) {
+            const qData = quizData[currentQuestionIndex];
+            const feedbackEl = document.getElementById('quiz-feedback');
+
+            if (selectedIndex === qData.correctIndex) {
+                // Limpiar clases de error previas si había fallado antes y aplicar estilo verde de acierto
+                btnElement.classList.remove('bg-darkCard', 'border-white/10', 'border-accentCoral', 'bg-accentCoral/10');
+                btnElement.classList.add('bg-emerald-500/20', 'border-emerald-400', 'text-emerald-300');
+                
+                feedbackEl.textContent = "¡Exacto! Nos conocemos demasiado bien ✨";
+                feedbackEl.className = 'mt-4 p-3.5 rounded-xl text-sm font-medium transition-all bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+
+                // Deshabilitar todos los botones temporalmente
+                const allBtns = document.querySelectorAll('#quiz-options button');
+                allBtns.forEach(b => b.disabled = true);
+
+                // Pasar a la siguiente pregunta o desbloquear Pantalla 3
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    if (currentQuestionIndex < quizData.length) {
+                        renderQuizQuestion();
+                    } else {
+                        goToScreen(3);
+                    }
+                }, 2100);
+
+            } else {
+                // Respuesta incorrecta -> Mostrar mensaje gracioso en rojo coral
+                btnElement.classList.add('border-accentCoral', 'bg-accentCoral/10');
+                const specificMsg = qData.wrongMessages[selectedIndex] || "¡Ups! Intenta de nuevo 😅";
+                
+                feedbackEl.textContent = specificMsg;
+                feedbackEl.className = 'mt-4 p-3.5 rounded-xl text-sm font-medium transition-all bg-accentCoral/20 text-accentCoral border border-accentCoral/30';
+            }
+        }
+
+        /* ===================================================================
+           5. PANTALLA 3: TARJETAS POLAROID INTERACTIVAS (6 TARJETAS FLIP 3D)
+        =================================================================== */
+        function flipCard(cardElement, cardIndex) {
+            // Alternar el giro de la tarjeta
+            cardElement.classList.toggle('flipped');
+
+            // Registrar que esta tarjeta ya fue descubierta al menos una vez
+            if (!flippedCards[cardIndex]) {
+                flippedCards[cardIndex] = true;
+                
+                // Cambiar el texto de la etiqueta en la esquina de la foto
+                const badge = cardElement.querySelector('.card-badge');
+                if (badge) {
+                    badge.textContent = "Visto ✓";
+                    badge.classList.replace('bg-darkBg/85', 'bg-accentTurquoiseDark');
+                    badge.classList.replace('text-accentTurquoiseLight', 'text-white');
+                }
+            }
+
+            // Actualizar contador de tarjetas descubiertas (de 0 a 6)
+            const unlockedCount = flippedCards.filter(Boolean).length;
+            document.getElementById('flipped-count').textContent = unlockedCount;
+
+            // Si ya giró las 6 tarjetas, desbloquear el botón final
+            if (unlockedCount === flippedCards.length) {
+                const finaleBtn = document.getElementById('btn-to-finale');
+                const finaleBtnText = document.getElementById('finale-btn-text');
+                
+                finaleBtn.disabled = false;
+                finaleBtn.classList.remove('bg-slate-700', 'text-slate-400', 'cursor-not-allowed');
+                finaleBtn.classList.add('bg-gradient-to-r', 'from-accentTurquoiseLight', 'via-teal-400', 'to-accentGold', 'text-darkBg', 'font-extrabold', 'btn-glow', 'cursor-pointer');
+                finaleBtnText.textContent = "¡Abrir mi regalo de cumpleaños! 🎁";
+            }
+        }
+
+        /* ===================================================================
+           6. PANTALLA 4: CONFETI Y CANJEO DE VALE
+        =================================================================== */
+        function launchConfettiBurst() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 95,
+                    spread: 80,
+                    origin: { y: 0.6 },
+                    colors: ['#2dd4bf', '#14b8a6', '#ffd166', '#ff6b6b', '#ffffff']
+                });
+            }
+        }
+
+        function redeemVoucher() {
+            const stamp = document.getElementById('voucher-stamp');
+            stamp.classList.remove('hidden');
+            launchConfettiBurst();
+        }
+
+        /* ===================================================================
+           7. REINICIAR EXPERIENCIA (Por si quiere volver a jugarla)
+        =================================================================== */
+        function resetExperience() {
+            currentQuestionIndex = 0;
+            flippedCards = [false, false, false, false, false, false];
+            
+            // Resetear contador de km y botón de inicio
+            document.getElementById('km-counter').textContent = "1.925";
+            const startBtn = document.getElementById('btn-start-journey');
+            startBtn.disabled = false;
+            startBtn.innerHTML = `<span>Acortar los 1.925 km</span> <span class="text-xl">🚀</span>`;
+
+            // Resetear tarjetas Polaroid
+            document.getElementById('flipped-count').textContent = "0";
+            document.querySelectorAll('.flip-card').forEach(card => {
+                card.classList.remove('flipped');
+                const badge = card.querySelector('.card-badge');
+                if (badge) {
+                    badge.textContent = "Toca para girar 🔄";
+                    badge.classList.replace('bg-accentTurquoiseDark', 'bg-darkBg/85');
+                    badge.classList.replace('text-white', 'text-accentTurquoiseLight');
+                }
+            });
+
+            // Bloquear de nuevo botón hacia el final
+            const finaleBtn = document.getElementById('btn-to-finale');
+            finaleBtn.disabled = true;
+            finaleBtn.className = 'w-full py-4 px-6 rounded-2xl bg-slate-700 text-slate-400 font-bold text-base transition-all duration-300 cursor-not-allowed flex items-center justify-center gap-2';
+            document.getElementById('finale-btn-text').textContent = "Gira las 6 tarjetas para abrir tu sorpresa 🔒";
+
+            // Ocultar sello del vale
+            document.getElementById('voucher-stamp').classList.add('hidden');
+
+            goToScreen(1);
+        }
+    </script>
+</body>
+</html>
